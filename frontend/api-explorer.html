@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Backend APIs — UMS</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .explorer-grid { grid-template-columns: 1fr; }
+      .res-box { position: static !important; }
+    }
+    .ep-row {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .ep-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ep-method {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+      color: #fff;
+      min-width: 58px;
+      text-align: center;
+    }
+    .m-GET { background: #16a34a; }
+    .m-POST { background: #2563eb; }
+    .m-PUT { background: #d97706; }
+    .m-PATCH { background: #7c3aed; }
+    .m-DELETE { background: #dc2626; }
+    .ep-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      flex: 1;
+      min-width: 180px;
+    }
+    .ep-body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      min-height: 62px;
+      background: #f8fafc;
+    }
+    .ep-note { font-size: 12px; color: var(--muted); }
+    .res-box {
+      position: sticky;
+      top: 18px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .res-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .res-pre {
+      padding: 14px 16px;
+      margin: 0;
+      max-height: 70vh;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #020617;
+    }
+    .group-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>All Backend APIs Explorer</h1>
+      <p id="epCount">Loading every endpoint...</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="whoBadge" class="badge role">Not Logged In</span>
+      <button class="btn sm" onclick="quickAdmin()">Super Admin Login</button>
+      <a class="btn sm secondary" href="index.html">Login Page</a>
+      <button class="btn sm secondary" onclick="goHome()">Back to Dashboard</button>
+    </div>
+  </header>
+
+  <main style="padding:20px 28px;max-width:1540px;margin:0 auto">
+    <div class="toolbar">
+      <input id="epSearch" placeholder="Search URL or name (e.g. faculty, marks, pdf)..." style="min-width:300px" oninput="render()" />
+    </div>
+    <div id="groupChips" class="group-chips"></div>
+
+    <div class="explorer-grid">
+      <div id="epList"></div>
+      <div class="res-box">
+        <div class="res-head">
+          <strong id="resMeta">API Response</strong>
+          <span id="resStatus" class="badge">Ready</span>
+        </div>
+        <pre id="resPre">Click "Run" on any endpoint to test it live against the backend.</pre>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const ENDPOINTS = [
+      // Health & Public
+      { g: 'Public', m: 'GET', p: '/actuator/health', n: 'Actuator Health', noAuth: true },
+      { g: 'Public', m: 'GET', p: '/actuator/info', n: 'Actuator Info', noAuth: true },
+      { g: 'Public', m: 'GET', p: '/api/public/departments', n: 'Public Departments', noAuth: true },
+      { g: 'Public', m: 'GET', p: '/api/public/courses', n: 'Public Active Courses', noAuth: true },
+
+      // AuthController (9)
+      { g: 'Auth', m: 'POST', p: '/api/auth/register', n: 'Register Student', noAuth: true, save: true, b: { fullName:'Aarav Sharma', email:'aarav.test@university.edu', password:'Password@123', phone:'9876543210', departmentId:1, admissionYear:2026, currentSemester:1 } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/register-faculty', n: 'Register Faculty', noAuth: true, save: true, b: { fullName:'Dr. Priya Verma', email:'priya.reg@university.edu', password:'Password@123', phone:'9876501234', departmentId:1, qualification:'Ph.D. CS', experienceYears:5, designation:'Assistant Professor' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/register-admin', n: 'Register Admin', noAuth: true, save: true, b: { fullName:'Admin User', email:'admin.reg@university.edu', password:'Password@123', phone:'9876540000' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/login', n: 'Login', noAuth: true, save: true, b: { email:'superadmin@university.edu', password:'SuperAdmin@123' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/refresh', n: 'Refresh Token', noAuth: true, save: true, b: { refreshToken:'AUTO_FROM_SESSION' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/logout', n: 'Logout', noAuth: true, b: { refreshToken:'AUTO_FROM_SESSION' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/change-password', n: 'Change Password', b: { currentPassword:'SuperAdmin@123', newPassword:'NewPassword@123' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/forgot-password', n: 'Forgot Password', noAuth: true, b: { email:'superadmin@university.edu' } },
+      { g: 'Auth', m: 'POST', p: '/api/auth/reset-password', n: 'Reset Password', noAuth: true, b: { token:'PASTE_RESET_TOKEN', newPassword:'Password@123' } },
+
+      // SuperAdminController (5)
+      { g: 'Super Admin', m: 'POST', p: '/api/super-admin/admins', n: 'Create Admin', b: { fullName:'Admin User', email:'admin1@university.edu', password:'Password@123', phone:'9876540000' } },
+      { g: 'Super Admin', m: 'GET', p: '/api/super-admin/admins', n: 'List Admins' },
+      { g: 'Super Admin', m: 'GET', p: '/api/super-admin/settings', n: 'List Settings' },
+      { g: 'Super Admin', m: 'PUT', p: '/api/super-admin/settings', n: 'Save Setting', b: { settingKey:'university.name', settingValue:'Apex Institute of Technology', description:'University name' } },
+      { g: 'Super Admin', m: 'GET', p: '/api/super-admin/audit-logs', n: 'Audit Logs' },
+
+      // AdminController (40)
+      { g: 'Admin', m: 'GET', p: '/api/admin/analytics', n: 'Dashboard Analytics' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/departments', n: 'Create Department', b: { name:'Artificial Intelligence', code:'AI', description:'AI & ML' } },
+      { g: 'Admin', m: 'PUT', p: '/api/admin/departments/1', n: 'Update Department', b: { name:'Computer Science', code:'CSE', description:'CS Engineering' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/departments', n: 'List Departments' },
+      { g: 'Admin', m: 'GET', p: '/api/admin/departments/1', n: 'Get Department by ID' },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/departments/6', n: 'Delete Department' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/sessions', n: 'Create Session', b: { name:'2027-2028', startDate:'2027-07-01', endDate:'2028-06-30' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/sessions', n: 'List Sessions' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/semesters', n: 'Create Semester', b: { number:3, name:'Semester 3', academicSessionId:1, startDate:'2027-07-15', endDate:'2027-12-15' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/semesters', n: 'List Semesters' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/courses', n: 'Create Course', b: { code:'CS101', title:'Data Structures', description:'Core CS', credits:4, capacity:60, departmentId:1, semesterId:1 } },
+      { g: 'Admin', m: 'PUT', p: '/api/admin/courses/1', n: 'Update Course', b: { code:'CS101', title:'Data Structures & Algorithms', description:'Core CS', credits:4, capacity:60, departmentId:1, semesterId:1 } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/courses', n: 'List Courses' },
+      { g: 'Admin', m: 'GET', p: '/api/admin/courses/1', n: 'Get Course by ID' },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/courses/1', n: 'Delete Course' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/faculty-courses', n: 'Assign Faculty to Course', b: { facultyId:1, courseId:1 } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/courses/1/faculty', n: 'Course Assigned Faculty' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/students', n: 'Create Student', b: { fullName:'Rohit Kumar', email:'rohit.api@university.edu', password:'Password@123', phone:'9876543211', departmentId:1, admissionYear:2026, currentSemester:1 } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/students', n: 'List Students' },
+      { g: 'Admin', m: 'GET', p: '/api/admin/students/1', n: 'Get Student by ID' },
+      { g: 'Admin', m: 'PUT', p: '/api/admin/students/1', n: 'Update Student', b: { fullName:'Rohit Kumar', phone:'9876543211', departmentId:1, currentSemester:1 } },
+      { g: 'Admin', m: 'PATCH', p: '/api/admin/students/1/status', n: 'Update Student Status', b: { status:'ACTIVE' } },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/students/1', n: 'Delete Student' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/faculty', n: 'Create Faculty', b: { fullName:'Dr. Priya Verma', email:'priya.api@university.edu', password:'Password@123', phone:'9876501234', employeeCode:'FAC-2001', departmentId:1, qualification:'Ph.D.', experienceYears:5, designation:'Professor' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/faculty', n: 'List Faculty' },
+      { g: 'Admin', m: 'GET', p: '/api/admin/faculty/1', n: 'Get Faculty by ID' },
+      { g: 'Admin', m: 'PUT', p: '/api/admin/faculty/1', n: 'Update Faculty', b: { fullName:'Dr. Priya Verma', phone:'9876501234', departmentId:1, qualification:'Ph.D. CS', experienceYears:6, designation:'Professor' } },
+      { g: 'Admin', m: 'PATCH', p: '/api/admin/faculty/1/status', n: 'Update Faculty Status', b: { status:'ACTIVE' } },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/faculty/1', n: 'Delete Faculty' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/enrollments', n: 'Enroll Student', b: { studentId:1, courseId:1, semesterId:1 } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/students/1/enrollments', n: 'Student Enrollments' },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/enrollments/1', n: 'Drop Enrollment' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/timetable', n: 'Create Timetable Slot', b: { courseId:1, facultyId:1, classroom:'Room-101', dayOfWeek:'MONDAY', startTime:'09:00', endTime:'10:00' } },
+      { g: 'Admin', m: 'PUT', p: '/api/admin/timetable/1', n: 'Update Timetable Slot', b: { courseId:1, facultyId:1, classroom:'Room-102', dayOfWeek:'TUESDAY', startTime:'10:00', endTime:'11:00' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/timetable', n: 'List Timetable' },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/timetable/1', n: 'Delete Timetable Slot' },
+      { g: 'Admin', m: 'POST', p: '/api/admin/announcements', n: 'Publish Announcement', b: { title:'Notice', content:'Exams start soon', targetRole:'STUDENT' } },
+      { g: 'Admin', m: 'GET', p: '/api/admin/announcements', n: 'List Announcements' },
+      { g: 'Admin', m: 'DELETE', p: '/api/admin/announcements/1', n: 'Delete Announcement' },
+      { g: 'Admin', m: 'GET', p: '/api/admin/marks/1/history', n: 'Marks Change History' },
+
+      // FacultyController (18)
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/profile', n: 'My Faculty Profile' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/courses', n: 'My Assigned Courses' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/students?courseId=1', n: 'Enrolled Students' },
+      { g: 'Faculty', m: 'POST', p: '/api/faculty/attendance', n: 'Mark Attendance', b: { studentId:1, courseId:1, attendanceDate:new Date().toISOString().slice(0,10), status:'PRESENT', remarks:'On time' } },
+      { g: 'Faculty', m: 'PUT', p: '/api/faculty/attendance/1', n: 'Update Attendance', b: { status:'ABSENT', remarks:'Updated' } },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/attendance?courseId=1', n: 'Attendance by Course' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/attendance/report?studentId=1&courseId=1', n: 'Attendance Report' },
+      { g: 'Faculty', m: 'POST', p: '/api/faculty/marks', n: 'Save/Update Marks', b: { studentId:1, courseId:1, semesterId:1, internalMarks:18, assignmentMarks:9, midSemesterMarks:22, finalExamMarks:40, maxTotalMarks:100, reason:'Initial entry' } },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/marks?courseId=1', n: 'Marks by Course' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/marks/1/history', n: 'Marks History' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/students/1/performance', n: 'Student Performance' },
+      { g: 'Faculty', m: 'POST', p: '/api/faculty/assignments', n: 'Create Assignment (Multipart)', multipart: true, b: { courseId:1, title:'Assignment 1', description:'Solve problems', deadline:'2026-12-31T18:30:00Z', maxMarks:10 } },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/assignments', n: 'My Assignments' },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/assignments/1/submissions', n: 'Assignment Submissions' },
+      { g: 'Faculty', m: 'PUT', p: '/api/faculty/submissions/1/evaluate', n: 'Evaluate Submission', b: { marksObtained:9, feedback:'Good work' } },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/timetable', n: 'My Timetable' },
+      { g: 'Faculty', m: 'POST', p: '/api/faculty/announcements', n: 'Publish Announcement', b: { title:'Class Update', content:'Room changed', courseId:1, targetRole:'STUDENT' } },
+      { g: 'Faculty', m: 'GET', p: '/api/faculty/announcements', n: 'Announcements' },
+
+      // StudentController (17)
+      { g: 'Student', m: 'GET', p: '/api/student/profile', n: 'My Profile' },
+      { g: 'Student', m: 'PUT', p: '/api/student/profile', n: 'Update Profile', b: { fullName:'Aarav Sharma', phone:'9876543210', address:'Jaipur' } },
+      { g: 'Student', m: 'GET', p: '/api/student/departments', n: 'List Departments' },
+      { g: 'Student', m: 'GET', p: '/api/student/courses', n: 'Available Courses' },
+      { g: 'Student', m: 'POST', p: '/api/student/enrollments', n: 'Enroll in Course', b: { courseId:1, semesterId:1 } },
+      { g: 'Student', m: 'GET', p: '/api/student/enrollments', n: 'My Enrollments' },
+      { g: 'Student', m: 'DELETE', p: '/api/student/enrollments/1', n: 'Drop Course' },
+      { g: 'Student', m: 'GET', p: '/api/student/attendance', n: 'My Attendance' },
+      { g: 'Student', m: 'GET', p: '/api/student/attendance/summary', n: 'Attendance Summary' },
+      { g: 'Student', m: 'GET', p: '/api/student/marks', n: 'My Marks' },
+      { g: 'Student', m: 'GET', p: '/api/student/results', n: 'Semester Result' },
+      { g: 'Student', m: 'GET', p: '/api/student/results/pdf', n: 'Download Report Card PDF', pdf: true },
+      { g: 'Student', m: 'GET', p: '/api/student/timetable', n: 'My Timetable' },
+      { g: 'Student', m: 'GET', p: '/api/student/assignments', n: 'My Assignments' },
+      { g: 'Student', m: 'POST', p: '/api/student/assignments/submit', n: 'Submit Assignment (Multipart)', multipart: true, b: { assignmentId:1, contentText:'Solution text' } },
+      { g: 'Student', m: 'GET', p: '/api/student/submissions', n: 'My Submissions' },
+      { g: 'Student', m: 'GET', p: '/api/student/announcements', n: 'Announcements' }
+    ];
+
+    let activeGroup = 'ALL';
+    const groups = ['ALL', 'Public', 'Auth', 'Super Admin', 'Admin', 'Faculty', 'Student'];
+
+    function syncWho() {
+      const u = UMS.getUser();
+      document.getElementById('whoBadge').textContent = u ? `${u.email} (${u.role})` : 'Not Logged In';
+    }
+    function goHome() {
+      const u = UMS.getUser();
+      if (u) UMS.redirectByRole(u.role);
+      else window.location.href = 'index.html';
+    }
+    async function quickAdmin() {
+      try {
+        const res = await UMS.api('POST', '/api/auth/login', { email:'superadmin@university.edu', password:'SuperAdmin@123' }, { noAuth: true });
+        UMS.saveSession(res.data);
+        syncWho();
+        showRes('200 OK', 'POST /api/auth/login', res, true);
+      } catch (err) { showRes('ERROR', 'POST /api/auth/login', err.message, false); }
+    }
+    function showRes(status, meta, data, ok) {
+      const st = document.getElementById('resStatus');
+      st.textContent = status;
+      st.className = 'badge ' + (ok ? 'active' : 'suspended');
+      document.getElementById('resMeta').textContent = meta;
+      document.getElementById('resPre').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    function renderChips() {
+      document.getElementById('groupChips').innerHTML = groups.map(g => {
+        const cnt = g === 'ALL' ? ENDPOINTS.length : ENDPOINTS.filter(e => e.g === g).length;
+        return `<button class="chip ${activeGroup === g ? 'active' : ''}" onclick="activeGroup='${g}';renderChips();render()">${g} (${cnt})</button>`;
+      }).join('');
+    }
+
+    function render() {
+      const q = (document.getElementById('epSearch').value || '').trim().toLowerCase();
+      const filtered = ENDPOINTS.filter(e =>
+        (activeGroup === 'ALL' || e.g === activeGroup) &&
+        (!q || e.p.toLowerCase().includes(q) || e.n.toLowerCase().includes(q) || e.g.toLowerCase().includes(q))
+      );
+      document.getElementById('epCount').textContent = `${ENDPOINTS.length} total backend endpoints (showing ${filtered.length})`;
+      document.getElementById('epList').innerHTML = filtered.map((e, idx) => {
+        const id = ENDPOINTS.indexOf(e);
+        const bodyHtml = e.b ? `<textarea id="b_${id}" class="ep-body">${UMS.esc(JSON.stringify(e.b, null, 2))}</textarea>` : '';
+        const fileHtml = e.multipart ? `<input id="f_${id}" type="file" />` : '';
+        return `
+          <div class="ep-row">
+            <div class="ep-top">
+              <span class="ep-method m-${e.m}">${e.m}</span>
+              <input id="p_${id}" class="ep-path" value="${UMS.esc(e.p)}" />
+              <span class="badge">${UMS.esc(e.g)}</span>
+              <button class="btn sm" onclick="runEp(${id})">Run</button>
+            </div>
+            <div class="ep-note">${UMS.esc(e.n)}${e.noAuth ? ' · Public' : ' · Bearer Token'}</div>
+            ${bodyHtml}
+            ${fileHtml}
+          </div>`;
+      }).join('');
+    }
+
+    async function runEp(id) {
+      const e = ENDPOINTS[id];
+      const path = document.getElementById('p_' + id).value.trim();
+      try {
+        if (e.pdf) {
+          await UMS.downloadPdf(path, 'report-card.pdf');
+          return showRes('200 OK', `${e.m} ${path}`, 'PDF downloaded: report-card.pdf', true);
+        }
+        let body = null;
+        if (e.b) {
+          const raw = document.getElementById('b_' + id).value;
+          body = JSON.parse(raw);
+          if (body.refreshToken === 'AUTO_FROM_SESSION') body.refreshToken = UMS.getRefreshToken();
+        }
+        if (e.multipart) {
+          const fd = new FormData();
+          fd.append('data', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+          const fEl = document.getElementById('f_' + id);
+          if (fEl && fEl.files[0]) fd.append('file', fEl.files[0]);
+          body = fd;
+        }
+        const res = await UMS.api(e.m, path, body, { noAuth: !!e.noAuth });
+        if (e.save && res && res.data && res.data.accessToken) { UMS.saveSession(res.data); syncWho(); }
+        showRes('200 OK', `${e.m} ${path}`, res, true);
+      } catch (err) {
+        showRes('ERROR', `${e.m} ${path}`, err.message, false);
+      }
+    }
+
+    syncWho();
+    renderChips();
+    render();
+  </script>
+</body>
+</html>

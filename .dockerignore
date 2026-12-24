@@ -1,0 +1,16 @@
+target/
+.git/
+.gitignore
+.mvn/
+.env
+uploads/
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+README.md
+postman/
+scripts/
+frontend/

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — UMS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo-badge">UMS</div>
+        <div>
+          <strong>Student Portal</strong>
+          <span>Apex Institute</span>
+        </div>
+      </div>
+
+      <div class="nav-section">My Academics</div>
+      <button class="nav-btn active" data-section="dashboard" data-title="Student Dashboard">Dashboard</button>
+      <button class="nav-btn" data-section="profile" data-title="My Profile">My Profile</button>
+      <button class="nav-btn" data-section="courses" data-title="Courses & Enrollment">Courses</button>
+      <button class="nav-btn" data-section="attendance" data-title="My Attendance">Attendance</button>
+      <button class="nav-btn" data-section="results" data-title="Marks & Results">Marks &amp; Results</button>
+      <button class="nav-btn" data-section="timetable" data-title="My Timetable">Timetable</button>
+      <button class="nav-btn" data-section="assignments" data-title="Assignments">Assignments</button>
+      <button class="nav-btn" data-section="announcements" data-title="Announcements">Announcements</button>
+
+      <div class="nav-section">Account</div>
+      <button class="nav-btn" data-section="password" data-title="Change Password">Change Password</button>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <strong id="userName">Student</strong>
+          <span id="userEmail"></span>
+          <div style="margin-top:6px"><span id="userRole" class="badge role"></span></div>
+        </div>
+        <button class="btn danger sm full" onclick="UMS.logout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Student Dashboard</h1>
+          <p>View your profile, courses, attendance, timetable, marks, and assignments.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn secondary sm" onclick="loadDashboard()">Refresh All</button>
+          <button class="btn secondary sm" onclick="UMS.refreshSession().catch(e=>UMS.toast(e.message,false))">Refresh Token</button>
+          <a class="btn secondary sm" href="api-explorer.html">All APIs</a>
+          <button class="btn sm success" onclick="downloadReport()">Download PDF</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD (HOME - ALL AT A GLANCE) -->
+        <section id="sec-dashboard" class="section active">
+          <div class="welcome-banner">
+            <div>
+              <h2 id="dashWelcome">Welcome back!</h2>
+              <p id="dashSub">Loading your academic overview...</p>
+            </div>
+            <div class="welcome-meta" id="dashChips"></div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="label">Enrolled Courses</div>
+              <div class="value" id="kpiCourses">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Overall Attendance</div>
+              <div class="value" id="kpiAttendance">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Overall Result</div>
+              <div class="value" id="kpiResult">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">Assignments</div>
+              <div class="value" id="kpiAssignments">0</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>My Profile Summary</h3>
+                <button class="btn sm secondary" onclick="goTab('profile')">Edit Profile</button>
+              </div>
+              <div id="dashProfileGrid" class="info-grid">Loading...</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Attendance Overview</h3>
+                <button class="btn sm secondary" onclick="goTab('attendance')">Full Report</button>
+              </div>
+              <div id="dashAttBars">Loading...</div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>My Enrolled Courses</h3>
+                <button class="btn sm" onclick="goTab('courses')">Browse &amp; Enroll</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Code</th><th>Course Title</th><th>Credits</th><th>Status</th></tr></thead>
+                  <tbody id="dashCoursesBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Weekly Timetable</h3>
+                <button class="btn sm secondary" onclick="goTab('timetable')">Full Schedule</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th></tr></thead>
+                  <tbody id="dashTtBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Latest Marks</h3>
+                <button class="btn sm secondary" onclick="goTab('results')">All Marks</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Course</th><th>Total</th><th>%</th><th>Grade</th><th>Status</th></tr></thead>
+                  <tbody id="dashMarksBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Announcements</h3>
+                <button class="btn sm secondary" onclick="goTab('announcements')">View All</button>
+              </div>
+              <div id="dashAnnList">Loading...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="sec-profile" class="section">
+          <div class="card">
+            <div class="card-header"><h3>Student Details</h3></div>
+            <div id="stuProfileGrid" class="info-grid">Loading...</div>
+          </div>
+          <div class="card" style="max-width:640px">
+            <div class="card-header"><h3>Update My Profile</h3></div>
+            <form id="profileForm">
+              <div class="form-grid">
+                <div class="form-group"><label>Full Name</label><input name="fullName" id="pfName" /></div>
+                <div class="form-group"><label>Phone</label><input name="phone" id="pfPhone" /></div>
+                <div class="form-group"><label>Date of Birth</label><input name="dateOfBirth" id="pfDob" type="date" /></div>
+                <div class="form-group full"><label>Address</label><input name="address" id="pfAddr" /></div>
+              </div>
+              <div class="form-actions"><button class="btn" type="submit">Save Changes</button></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- COURSES & ENROLLMENTS -->
+        <section id="sec-courses" class="section">
+          <div class="card">
+            <div class="card-header"><h3>My Enrolled Courses</h3><button class="btn sm secondary" onclick="loadEnrollments()">Refresh</button></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Semester</th><th>Status</th><th>Action</th></tr></thead><tbody id="myEnrollBody"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Available Courses Catalog</h3></div>
+            <div class="toolbar">
+              <input id="courseSearch" placeholder="Search course code or title..." />
+              <select id="courseDeptFilter"><option value="">All Departments</option></select>
+              <button class="btn sm secondary" onclick="loadCourses()">Filter / Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Code</th><th>Title</th><th>Department</th><th>Credits</th><th>Seats</th><th>Action</th></tr></thead><tbody id="catalogBody"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>Departments</h3><button class="btn sm secondary" onclick="loadDepartments()">Refresh</button></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Description</th></tr></thead><tbody id="stuDeptBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ATTENDANCE -->
+        <section id="sec-attendance" class="section">
+          <div class="card">
+            <div class="card-header"><h3>Course-wise Attendance Percentage</h3><button class="btn sm secondary" onclick="loadAttendance()">Refresh</button></div>
+            <div id="attSummaryBars">Loading...</div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Attendance History</h3></div>
+            <div class="toolbar">
+              <select id="attCourseFilter" onchange="loadAttendanceHistory()"><option value="">All Enrolled Courses</option></select>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Date</th><th>Course</th><th>Status</th><th>Remarks</th><th>Faculty</th></tr></thead><tbody id="attBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MARKS & RESULTS -->
+        <section id="sec-results" class="section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Semester Result Summary</h3>
+              <button class="btn sm success" onclick="downloadReport()">Download PDF Report Card</button>
+            </div>
+            <div class="toolbar">
+              <input id="resSemId" type="number" placeholder="Semester ID (optional)" />
+              <button class="btn sm secondary" onclick="loadMarks()">Load Result</button>
+            </div>
+            <div id="resultSummary" class="info-grid">Loading...</div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Course-wise Marks</h3><button class="btn sm secondary" onclick="loadMarks()">Refresh</button></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Course</th><th>Internal</th><th>Assignment</th><th>Mid-Sem</th><th>Final</th><th>Total</th><th>%</th><th>Grade</th><th>Status</th></tr></thead><tbody id="marksBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TIMETABLE -->
+        <section id="sec-timetable" class="section">
+          <div class="card">
+            <div class="card-header"><h3>Weekly Timetable</h3><button class="btn sm secondary" onclick="loadTimetable()">Refresh</button></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Day</th><th>Time</th><th>Course</th><th>Faculty</th><th>Room</th></tr></thead><tbody id="ttBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ASSIGNMENTS -->
+        <section id="sec-assignments" class="section">
+          <div class="card">
+            <div class="card-header"><h3>Pending &amp; Published Assignments</h3><button class="btn sm secondary" onclick="loadAssignments()">Refresh</button></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Course</th><th>Title</th><th>Deadline</th><th>Max Marks</th><th>Action</th></tr></thead><tbody id="asgnBody"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card" id="submitCard">
+            <div class="card-header"><h3>Submit Assignment</h3></div>
+            <form id="subForm">
+              <div class="form-grid">
+                <div class="form-group"><label>Assignment ID *</label><input name="assignmentId" id="subAsgnId" type="number" required /></div>
+                <div class="form-group"><label>Upload File (optional)</label><input name="file" type="file" /></div>
+                <div class="form-group full"><label>Submission Text</label><textarea name="contentText" placeholder="Write your answer or notes..."></textarea></div>
+              </div>
+              <div class="form-actions"><button class="btn" type="submit">Submit Assignment</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>My Submissions</h3></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Assignment</th><th>Submitted</th><th>Status</th><th>Marks</th><th>Feedback</th></tr></thead><tbody id="mySubBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANNOUNCEMENTS -->
+        <section id="sec-announcements" class="section">
+          <div class="card">
+            <div class="card-header"><h3>Announcements</h3><button class="btn sm secondary" onclick="loadAnnouncements()">Refresh</button></div>
+            <div id="annList"></div>
+          </div>
+        </section>
+
+        <!-- CHANGE PASSWORD -->
+        <section id="sec-password" class="section">
+          <div class="card" style="max-width:520px">
+            <div class="card-header"><h3>Change Password</h3></div>
+            <form id="pwdForm">
+              <div class="form-group"><label>Current Password *</label><input name="currentPassword" type="password" required /></div>
+              <div class="form-group"><label>New Password * (min 8 chars)</label><input name="newPassword" type="password" minlength="8" required /></div>
+              <div class="form-actions"><button class="btn" type="submit">Update Password</button></div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="apiDrawer" class="api-drawer">
+    <div id="apiDrawerBar" class="api-drawer-bar">
+      <span id="apiLogSummary">Last API: Ready (click to expand JSON)</span>
+      <span>▲ / ▼ Toggle JSON</span>
+    </div>
+    <pre id="apiLogBody">{}</pre>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const user = UMS.requireAuth(['STUDENT']);
+    if (user) {
+      UMS.initUserChip(user);
+      UMS.initApiDrawer();
+      UMS.initTabs(onTab);
+      loadDashboard();
+    }
+
+    function goTab(name) {
+      document.querySelector(`.nav-btn[data-section="${name}"]`)?.click();
+    }
+
+    function onTab(id) {
+      if (id === 'dashboard') loadDashboard();
+      else if (id === 'profile') loadProfile();
+      else if (id === 'courses') { loadEnrollments(); loadDepartments(); loadCourses(); }
+      else if (id === 'attendance') loadAttendance();
+      else if (id === 'results') loadMarks();
+      else if (id === 'timetable') loadTimetable();
+      else if (id === 'assignments') { loadAssignments(); loadSubmissions(); }
+      else if (id === 'announcements') loadAnnouncements();
+    }
+
+    function pctClass(pct) {
+      if (pct >= 75) return '';
+      if (pct >= 50) return 'warn';
+      return 'low';
+    }
+
+    function renderAttBars(items, targetId) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      if (!items.length) {
+        el.innerHTML = '<div class="empty-state"><strong>No attendance marked yet</strong>Once your faculty marks attendance, percentages will appear here.</div>';
+        return;
+      }
+      el.innerHTML = items.map(s => {
+        const pct = Number(s.attendancePercentage || 0);
+        const cls = pctClass(pct);
+        return `
+          <div class="progress-row">
+            <div class="progress-top">
+              <span><strong>${UMS.esc(s.courseCode)}</strong> — ${UMS.esc(s.courseTitle || '')} (${s.presentCount}/${s.totalClasses})</span>
+              <strong>${pct.toFixed(1)}%</strong>
+            </div>
+            <div class="progress-track"><div class="progress-fill ${cls}" style="width:${Math.min(100, pct)}%"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAnnouncements(rows, targetId) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty-state"><strong>No announcements yet</strong>Notices from Admin or Faculty will appear here.</div>';
+        return;
+      }
+      el.innerHTML = rows.map(a => `
+        <div class="ann-item">
+          <strong>${UMS.esc(a.title)}</strong>
+          <p>${UMS.esc(a.content)}</p>
+          <small>By ${UMS.esc(a.authorName || 'University')} · ${UMS.fmtDate(a.publishedAt)}</small>
+        </div>`).join('');
+    }
+
+    function profileCardsHtml(p) {
+      return `
+        <div class="info-item"><span>Full Name</span><strong>${UMS.esc(p.fullName)}</strong></div>
+        <div class="info-item"><span>Enrollment No</span><strong>${UMS.esc(p.enrollmentNumber)}</strong></div>
+        <div class="info-item"><span>Email</span><strong>${UMS.esc(p.email)}</strong></div>
+        <div class="info-item"><span>Department</span><strong>${UMS.esc(p.departmentName || 'Not assigned')}</strong></div>
+        <div class="info-item"><span>Admission Year</span><strong>${p.admissionYear ?? '-'}</strong></div>
+        <div class="info-item"><span>Current Semester</span><strong>Semester ${p.currentSemester ?? 1}</strong></div>`;
+    }
+
+    // Loads EVERY student overview widget in parallel right when student logs in
+    async function loadDashboard() {
+      const [pR, eR, aR, mR, tR, asR, anR] = await Promise.allSettled([
+        UMS.api('GET', '/api/student/profile'),
+        UMS.api('GET', '/api/student/enrollments'),
+        UMS.api('GET', '/api/student/attendance/summary'),
+        UMS.api('GET', '/api/student/marks'),
+        UMS.api('GET', '/api/student/timetable'),
+        UMS.api('GET', '/api/student/assignments'),
+        UMS.api('GET', '/api/student/announcements')
+      ]);
+
+      if (pR.status === 'fulfilled' && pR.value?.data) {
+        const p = pR.value.data;
+        document.getElementById('dashWelcome').textContent = 'Welcome, ' + (p.fullName || 'Student') + '!';
+        document.getElementById('dashSub').textContent = `${p.departmentName || 'University Student'} · Semester ${p.currentSemester ?? 1}`;
+        document.getElementById('dashChips').innerHTML = `
+          <span class="welcome-chip">Enrollment: ${UMS.esc(p.enrollmentNumber)}</span>
+          <span class="welcome-chip">Batch ${p.admissionYear ?? '-'}</span>`;
+        document.getElementById('dashProfileGrid').innerHTML = profileCardsHtml(p);
+      }
+
+      const enrolls = eR.status === 'fulfilled' ? UMS.listData(eR.value) : [];
+      document.getElementById('kpiCourses').textContent = enrolls.length;
+      document.getElementById('dashCoursesBody').innerHTML = enrolls.length
+        ? enrolls.slice(0, 6).map(r => `<tr><td><strong>${UMS.esc(r.courseCode)}</strong></td><td>${UMS.esc(r.courseTitle)}</td><td>${r.credits}</td><td>${UMS.badge(r.status)}</td></tr>`).join('')
+        : '<tr><td class="empty-row" colspan="4">Not enrolled in any course yet. Click "Browse & Enroll".</td></tr>';
+
+      const attSum = aR.status === 'fulfilled' ? UMS.listData(aR.value) : [];
+      renderAttBars(attSum, 'dashAttBars');
+      const attEl = document.getElementById('kpiAttendance');
+      if (attSum.length) {
+        const totalC = attSum.reduce((s, x) => s + Number(x.totalClasses || 0), 0);
+        const presentC = attSum.reduce((s, x) => s + Number(x.presentCount || 0) + Number(x.lateCount || 0), 0);
+        const overall = totalC ? (presentC * 100 / totalC) : 0;
+        attEl.textContent = overall.toFixed(1) + '%';
+        attEl.className = 'value ' + (overall >= 75 ? 'good' : overall >= 50 ? 'warn' : 'low');
+      } else {
+        attEl.textContent = '-';
+        attEl.className = 'value';
+      }
+
+      const tt = tR.status === 'fulfilled' ? UMS.listData(tR.value) : [];
+      document.getElementById('dashTtBody').innerHTML = tt.length
+        ? tt.slice(0, 6).map(t => `<tr><td>${t.dayOfWeek}</td><td>${t.startTime} - ${t.endTime}</td><td><strong>${UMS.esc(t.courseCode)}</strong></td><td>${UMS.esc(t.classroom)}</td></tr>`).join('')
+        : '<tr><td class="empty-row" colspan="4">No classes scheduled yet.</td></tr>';
+
+      const marks = mR.status === 'fulfilled' ? UMS.listData(mR.value) : [];
+      document.getElementById('dashMarksBody').innerHTML = marks.length
+        ? marks.slice(0, 6).map(m => `<tr><td><strong>${UMS.esc(m.courseCode)}</strong></td><td>${m.totalMarks}/${m.maxTotalMarks}</td><td>${m.percentage}%</td><td>${UMS.esc(m.grade)}</td><td>${UMS.badge(m.resultStatus)}</td></tr>`).join('')
+        : '<tr><td class="empty-row" colspan="5">No marks published yet.</td></tr>';
+      const resEl = document.getElementById('kpiResult');
+      if (marks.length) {
+        const avg = marks.reduce((s, x) => s + Number(x.percentage || 0), 0) / marks.length;
+        resEl.textContent = avg.toFixed(1) + '%';
+        resEl.className = 'value ' + (avg >= 40 ? 'good' : 'low');
+      } else {
+        resEl.textContent = '-';
+        resEl.className = 'value';
+      }
+
+      const asgns = asR.status === 'fulfilled' ? UMS.listData(asR.value) : [];
+      document.getElementById('kpiAssignments').textContent = asgns.length;
+
+      const anns = anR.status === 'fulfilled' ? UMS.listData(anR.value) : [];
+      renderAnnouncements(anns.slice(0, 4), 'dashAnnList');
+    }
+
+    async function loadProfile() {
+      try {
+        const p = (await UMS.api('GET', '/api/student/profile')).data;
+        document.getElementById('stuProfileGrid').innerHTML = profileCardsHtml(p);
+        document.getElementById('pfName').value = p.fullName || '';
+        document.getElementById('pfPhone').value = p.phone || '';
+        document.getElementById('pfDob').value = p.dateOfBirth || '';
+        document.getElementById('pfAddr').value = p.address || '';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await UMS.api('PUT', '/api/student/profile', UMS.formObj(e.target)); UMS.toast('Profile updated!'); loadProfile(); }
+      catch (err) { UMS.toast(err.message, false); }
+    });
+
+    async function loadEnrollments() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/enrollments'));
+        document.getElementById('myEnrollBody').innerHTML = rows.length ? rows.map(r => `
+          <tr><td><strong>${UMS.esc(r.courseCode)}</strong></td><td>${UMS.esc(r.courseTitle)}</td><td>${r.credits}</td>
+          <td>${UMS.esc(r.semesterName || '-')}</td><td>${UMS.badge(r.status)}</td>
+          <td><button class="btn sm danger" onclick="dropCourse(${r.id})">Drop</button></td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="6">You are not enrolled in any courses yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadDepartments() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/departments?size=100'));
+        document.getElementById('stuDeptBody').innerHTML = rows.length ? rows.map(d =>
+          `<tr><td>${d.id}</td><td><strong>${UMS.esc(d.code)}</strong></td><td>${UMS.esc(d.name)}</td><td>${UMS.esc(d.description || '-')}</td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="4">No departments found.</td></tr>';
+        const sel = document.getElementById('courseDeptFilter');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">All Departments</option>' + rows.map(d => `<option value="${d.id}">${UMS.esc(d.name)} (${UMS.esc(d.code)})</option>`).join('');
+        sel.value = cur;
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadCourses() {
+      try {
+        const q = document.getElementById('courseSearch').value.trim();
+        const dept = document.getElementById('courseDeptFilter').value;
+        const params = new URLSearchParams({ size: '100' });
+        if (q) params.set('search', q);
+        if (dept) params.set('departmentId', dept);
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/courses?' + params.toString()));
+        document.getElementById('catalogBody').innerHTML = rows.length ? rows.map(c => `
+          <tr><td><strong>${UMS.esc(c.code)}</strong></td><td>${UMS.esc(c.title)}</td><td>${UMS.esc(c.departmentName || '-')}</td>
+          <td>${c.credits}</td><td>${c.enrolledCount}/${c.capacity}</td>
+          <td><button class="btn sm" onclick="enrollCourse(${c.id}, ${c.semesterId || 'null'})">Enroll</button></td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="6">No active courses available yet. Ask Admin to create courses.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function enrollCourse(courseId, semesterId) {
+      try {
+        const body = semesterId ? { courseId, semesterId } : { courseId };
+        await UMS.api('POST', '/api/student/enrollments', body);
+        UMS.toast('Enrolled successfully!');
+        loadEnrollments(); loadCourses();
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function dropCourse(id) {
+      if (!confirm('Drop this course?')) return;
+      try { await UMS.api('DELETE', '/api/student/enrollments/' + id); UMS.toast('Course dropped.'); loadEnrollments(); loadCourses(); }
+      catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadAttendance() {
+      try {
+        const sum = UMS.listData(await UMS.api('GET', '/api/student/attendance/summary'));
+        renderAttBars(sum, 'attSummaryBars');
+        const sel = document.getElementById('attCourseFilter');
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">All Enrolled Courses</option>' +
+          sum.map(s => `<option value="${s.courseId}">${UMS.esc(s.courseCode)} - ${UMS.esc(s.courseTitle || '')}</option>`).join('');
+        sel.value = cur;
+      } catch (err) { UMS.toast(err.message, false); }
+      await loadAttendanceHistory();
+    }
+
+    async function loadAttendanceHistory() {
+      try {
+        const cid = document.getElementById('attCourseFilter').value;
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/attendance' + (cid ? '?courseId=' + cid : '')));
+        document.getElementById('attBody').innerHTML = rows.length ? rows.map(a => `
+          <tr><td>${a.attendanceDate}</td><td><strong>${UMS.esc(a.courseCode)}</strong></td><td>${UMS.badge(a.status)}</td>
+          <td>${UMS.esc(a.remarks || '-')}</td><td>${UMS.esc(a.markedByFacultyName || '-')}</td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="5">No attendance records yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadMarks() {
+      const sem = document.getElementById('resSemId').value.trim();
+      try {
+        const res = (await UMS.api('GET', '/api/student/results' + (sem ? '?semesterId=' + encodeURIComponent(sem) : ''))).data;
+        document.getElementById('resultSummary').innerHTML = `
+          <div class="info-item"><span>Overall Percentage</span><strong>${res.overallPercentage ?? 0}%</strong></div>
+          <div class="info-item"><span>Overall Grade</span><strong>${UMS.esc(res.overallGrade || '-')}</strong></div>
+          <div class="info-item"><span>Status</span><strong>${UMS.badge(res.overallStatus)}</strong></div>`;
+      } catch {
+        document.getElementById('resultSummary').innerHTML = '<div class="info-item"><span>Result</span><strong>No published marks yet</strong></div>';
+      }
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/marks'));
+        document.getElementById('marksBody').innerHTML = rows.length ? rows.map(m => `
+          <tr><td><strong>${UMS.esc(m.courseCode)}</strong></td><td>${m.internalMarks}</td><td>${m.assignmentMarks}</td>
+          <td>${m.midSemesterMarks}</td><td>${m.finalExamMarks}</td><td><strong>${m.totalMarks}/${m.maxTotalMarks}</strong></td>
+          <td>${m.percentage}%</td><td>${UMS.esc(m.grade)}</td><td>${UMS.badge(m.resultStatus)}</td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="9">No marks uploaded yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function downloadReport() {
+      try {
+        const sem = document.getElementById('resSemId')?.value.trim();
+        await UMS.downloadPdf('/api/student/results/pdf' + (sem ? '?semesterId=' + encodeURIComponent(sem) : ''), 'report-card.pdf');
+        UMS.toast('PDF downloaded!');
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadTimetable() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/timetable'));
+        document.getElementById('ttBody').innerHTML = rows.length ? rows.map(t =>
+          `<tr><td><strong>${t.dayOfWeek}</strong></td><td>${t.startTime} - ${t.endTime}</td><td>${UMS.esc(t.courseCode)} - ${UMS.esc(t.courseTitle)}</td><td>${UMS.esc(t.facultyName)}</td><td>${UMS.esc(t.classroom)}</td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="5">No classes scheduled yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    async function loadAssignments() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/assignments'));
+        document.getElementById('asgnBody').innerHTML = rows.length ? rows.map(a => `
+          <tr><td>${a.id}</td><td><strong>${UMS.esc(a.courseCode)}</strong></td><td>${UMS.esc(a.title)}</td>
+          <td>${UMS.fmtDate(a.deadline)}</td><td>${a.maxMarks}</td>
+          <td><button class="btn sm" onclick="pickAssignment(${a.id})">Submit</button></td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="6">No assignments published yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    function pickAssignment(id) {
+      document.getElementById('subAsgnId').value = id;
+      document.getElementById('submitCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function loadSubmissions() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/submissions'));
+        document.getElementById('mySubBody').innerHTML = rows.length ? rows.map(s => `
+          <tr><td>${UMS.esc(s.assignmentTitle)}</td><td>${UMS.fmtDate(s.submittedAt)}</td><td>${UMS.badge(s.status)}</td>
+          <td>${s.marksObtained ?? '-'}</td><td>${UMS.esc(s.feedback || '-')}</td></tr>`).join('')
+          : '<tr><td class="empty-row" colspan="5">No submissions yet.</td></tr>';
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    document.getElementById('subForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const fd = new FormData();
+      fd.append('data', new Blob([JSON.stringify({ assignmentId: Number(f.assignmentId.value), contentText: f.contentText.value })], { type: 'application/json' }));
+      if (f.file.files[0]) fd.append('file', f.file.files[0]);
+      try { await UMS.api('POST', '/api/student/assignments/submit', fd); f.reset(); UMS.toast('Assignment submitted!'); loadSubmissions(); }
+      catch (err) { UMS.toast(err.message, false); }
+    });
+
+    async function loadAnnouncements() {
+      try {
+        const rows = UMS.listData(await UMS.api('GET', '/api/student/announcements'));
+        renderAnnouncements(rows, 'annList');
+      } catch (err) { UMS.toast(err.message, false); }
+    }
+
+    document.getElementById('pwdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await UMS.api('POST', '/api/auth/change-password', UMS.formObj(e.target)); e.target.reset(); UMS.toast('Password changed!'); }
+      catch (err) { UMS.toast(err.message, false); }
+    });
+  </script>
+</body>
+</html>

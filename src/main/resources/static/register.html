@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registration — UMS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div class="hero-brand">
+        <div class="logo-badge">UMS</div>
+        <div>
+          <h1>Apex Institute of Technology</h1>
+          <p>Unified Account Registration</p>
+        </div>
+      </div>
+
+      <div class="hero-copy">
+        <h2>Create Your Account</h2>
+        <p>Choose your role — <strong>Student</strong>, <strong>Faculty</strong>, or <strong>Admin</strong>. After registration, your role-specific dashboard opens automatically.</p>
+        <ul class="hero-features">
+          <li><strong>Student</strong> → opens <code>student.html</code></li>
+          <li><strong>Faculty</strong> → opens <code>faculty.html</code></li>
+          <li><strong>Admin</strong> → opens <code>admin.html</code></li>
+          <li>Auto-generated enrollment / employee code</li>
+        </ul>
+      </div>
+
+      <div class="hero-footer">
+        <span>Already have an account? <a href="index.html">Sign In →</a></span>
+        <a href="api-explorer.html">All APIs (93) →</a>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card wide">
+        <h2 id="regTitle">Student Registration</h2>
+        <p class="subtitle" id="regSubtitle">Select your role below and fill in your details.</p>
+
+        <div class="role-tabs">
+          <button type="button" class="role-tab active" data-role="STUDENT" onclick="switchRole('STUDENT')">Student</button>
+          <button type="button" class="role-tab" data-role="FACULTY" onclick="switchRole('FACULTY')">Faculty</button>
+          <button type="button" class="role-tab" data-role="ADMIN" onclick="switchRole('ADMIN')">Admin</button>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <form id="registerForm">
+          <div class="form-grid">
+            <!-- Common fields -->
+            <div class="form-group">
+              <label for="fullName">Full Name *</label>
+              <input id="fullName" name="fullName" placeholder="Full Name" required />
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address *</label>
+              <input id="email" name="email" type="email" placeholder="name@university.edu" required />
+            </div>
+            <div class="form-group">
+              <label for="password">Password * (min 8 chars)</label>
+              <input id="password" name="password" type="password" minlength="8" placeholder="Password@123" required />
+            </div>
+            <div class="form-group">
+              <label for="phone">Phone</label>
+              <input id="phone" name="phone" placeholder="9876543210" />
+            </div>
+
+            <!-- Department (Student & Faculty) -->
+            <div class="form-group role-field role-student role-faculty">
+              <label for="departmentId">Department</label>
+              <select id="departmentId" name="departmentId">
+                <option value="">Loading departments...</option>
+              </select>
+            </div>
+
+            <!-- Student-only fields -->
+            <div class="form-group role-field role-student">
+              <label for="admissionYear">Admission Year *</label>
+              <input id="admissionYear" name="admissionYear" type="number" min="2000" max="2100" value="2026" />
+            </div>
+            <div class="form-group role-field role-student">
+              <label for="currentSemester">Current Semester</label>
+              <input id="currentSemester" name="currentSemester" type="number" min="1" max="12" value="1" />
+            </div>
+            <div class="form-group role-field role-student">
+              <label for="dateOfBirth">Date of Birth</label>
+              <input id="dateOfBirth" name="dateOfBirth" type="date" />
+            </div>
+            <div class="form-group full role-field role-student">
+              <label for="address">Address</label>
+              <input id="address" name="address" placeholder="City, State" />
+            </div>
+
+            <!-- Faculty-only fields -->
+            <div class="form-group role-field role-faculty" style="display:none">
+              <label for="employeeCode">Employee Code (optional)</label>
+              <input id="employeeCode" name="employeeCode" placeholder="Auto-generated if blank" />
+            </div>
+            <div class="form-group role-field role-faculty" style="display:none">
+              <label for="qualification">Qualification</label>
+              <input id="qualification" name="qualification" placeholder="Ph.D. Computer Science" />
+            </div>
+            <div class="form-group role-field role-faculty" style="display:none">
+              <label for="experienceYears">Experience (Years)</label>
+              <input id="experienceYears" name="experienceYears" type="number" min="0" max="60" value="0" />
+            </div>
+            <div class="form-group role-field role-faculty" style="display:none">
+              <label for="designation">Designation</label>
+              <input id="designation" name="designation" placeholder="Assistant Professor" />
+            </div>
+            <div class="form-group role-field role-faculty" style="display:none">
+              <label for="joiningDate">Joining Date</label>
+              <input id="joiningDate" name="joiningDate" type="date" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn full" id="regBtn">Create Student Account</button>
+          </div>
+        </form>
+
+        <div class="auth-links">
+          <span>Already registered? <a href="index.html"><strong>Back to Sign In</strong></a></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    let currentRole = 'STUDENT';
+    UMS.fillDepartmentSelect('departmentId', true);
+
+    const roleMeta = {
+      STUDENT: {
+        title: 'Student Registration',
+        subtitle: 'Creates a STUDENT account and opens your Student Dashboard.',
+        btn: 'Create Student Account',
+        endpoint: '/api/auth/register'
+      },
+      FACULTY: {
+        title: 'Faculty Registration',
+        subtitle: 'Creates a FACULTY account and opens your Faculty Dashboard.',
+        btn: 'Create Faculty Account',
+        endpoint: '/api/auth/register-faculty'
+      },
+      ADMIN: {
+        title: 'Admin Registration',
+        subtitle: 'Creates an ADMIN account and opens the Admin Dashboard.',
+        btn: 'Create Admin Account',
+        endpoint: '/api/auth/register-admin'
+      }
+    };
+
+    function switchRole(role) {
+      currentRole = role;
+      document.querySelectorAll('.role-tab').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      const m = roleMeta[role];
+      document.getElementById('regTitle').textContent = m.title;
+      document.getElementById('regSubtitle').textContent = m.subtitle;
+      document.getElementById('regBtn').textContent = m.btn;
+      document.getElementById('alertBox').className = 'alert';
+
+      document.querySelectorAll('.role-field').forEach(el => {
+        const show = el.classList.contains('role-' + role.toLowerCase());
+        el.style.display = show ? 'flex' : 'none';
+      });
+      document.getElementById('admissionYear').required = (role === 'STUDENT');
+    }
+
+    function buildPayload(role) {
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const base = {
+        fullName: val('fullName'),
+        email: val('email'),
+        password: val('password')
+      };
+      if (val('phone')) base.phone = val('phone');
+
+      if (role === 'STUDENT') {
+        base.admissionYear = Number(val('admissionYear') || 2026);
+        if (val('departmentId')) base.departmentId = Number(val('departmentId'));
+        if (val('currentSemester')) base.currentSemester = Number(val('currentSemester'));
+        if (val('dateOfBirth')) base.dateOfBirth = val('dateOfBirth');
+        if (val('address')) base.address = val('address');
+      } else if (role === 'FACULTY') {
+        if (val('departmentId')) base.departmentId = Number(val('departmentId'));
+        if (val('employeeCode')) base.employeeCode = val('employeeCode');
+        if (val('qualification')) base.qualification = val('qualification');
+        if (val('experienceYears') !== '') base.experienceYears = Number(val('experienceYears'));
+        if (val('designation')) base.designation = val('designation');
+        if (val('joiningDate')) base.joiningDate = val('joiningDate');
+      }
+      return base;
+    }
+
+    switchRole('STUDENT');
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('alertBox');
+      const btn = document.getElementById('regBtn');
+      const meta = roleMeta[currentRole];
+      btn.disabled = true;
+      btn.textContent = 'Registering...';
+      try {
+        const res = await UMS.api('POST', meta.endpoint, buildPayload(currentRole), { noAuth: true });
+        UMS.saveSession(res.data);
+        alertBox.className = 'alert success show';
+        alertBox.textContent = `${res.data.user.role} account created! Opening your dashboard...`;
+        setTimeout(() => UMS.redirectByRole(res.data.user.role), 600);
+      } catch (err) {
+        alertBox.className = 'alert error show';
+        alertBox.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = meta.btn;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Management System — Login</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div class="hero-brand">
+        <div class="logo-badge">UMS</div>
+        <div>
+          <h1>Apex Institute of Technology</h1>
+          <p>University Management System</p>
+        </div>
+      </div>
+
+      <div class="hero-copy">
+        <h2>One Portal for Students, Faculty &amp; Administration</h2>
+        <p>Manage admissions, courses, attendance, marks, assignments, timetables, and official PDF report cards effortlessly.</p>
+        <ul class="hero-features">
+          <li>Admin &amp; Super Admin full management dashboard</li>
+          <li>Faculty attendance, marks history &amp; assignments</li>
+          <li>Student course enrollment, results &amp; PDF report card</li>
+          <li>Secure JWT role-based authentication</li>
+        </ul>
+      </div>
+
+      <div class="hero-footer">
+        <span>New student? <a href="register.html">Create Account →</a></span>
+        <a href="api-explorer.html">All APIs (93) →</a>
+        <a href="/swagger-ui.html" target="_blank">Swagger ↗</a>
+        <a href="/actuator/health" target="_blank">Health ↗</a>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <h2>Sign In</h2>
+        <p class="subtitle" id="loginSubtitle">Select your portal role and sign in — dashboard opens automatically by role.</p>
+
+        <div class="role-tabs">
+          <button type="button" class="role-tab active" data-role="ADMIN" onclick="selectRoleTab('ADMIN')">Admin / Super</button>
+          <button type="button" class="role-tab" data-role="FACULTY" onclick="selectRoleTab('FACULTY')">Faculty</button>
+          <button type="button" class="role-tab" data-role="STUDENT" onclick="selectRoleTab('STUDENT')">Student</button>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input id="email" name="email" type="email" placeholder="name@university.edu" required />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="Enter password" required />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn full" id="loginBtn">Sign In</button>
+          </div>
+        </form>
+
+        <div id="roleHint" class="demo-box">
+          <strong>Admin / Super Admin Login</strong>
+          Email: <code>superadmin@university.edu</code><br />
+          Password: <code>SuperAdmin@123</code>
+          <div style="margin-top:8px">
+            <button type="button" class="btn sm secondary" onclick="fillAdmin()">Fill Admin Credentials</button>
+          </div>
+        </div>
+
+        <div class="auth-links">
+          <span>New Student? <a href="register.html"><strong>Register here</strong></a></span>
+          <a href="#" onclick="openForgotModal(event)">Forgot password?</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Forgot / Reset Password Modal -->
+  <div id="forgotModal" class="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" onclick="closeForgotModal()">&times;</button>
+      <h3>Forgot / Reset Password</h3>
+      <div id="forgotAlert" class="alert"></div>
+
+      <form id="forgotForm">
+        <div class="form-group">
+          <label>Step 1: Enter Account Email</label>
+          <input name="email" type="email" placeholder="student@university.edu" required />
+        </div>
+        <button class="btn sm" type="submit">Generate Reset Token</button>
+      </form>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
+
+      <form id="resetForm">
+        <div class="form-group">
+          <label>Step 2: Reset Token</label>
+          <input id="resetTokenInput" name="token" placeholder="Paste generated token" required />
+        </div>
+        <div class="form-group">
+          <label>New Password (min 8 characters)</label>
+          <input name="newPassword" type="password" minlength="8" required />
+        </div>
+        <button class="btn sm success" type="submit">Reset Password</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // If already logged in, show quick link instead of forcing re-login
+    const existing = UMS.getUser();
+    if (UMS.getToken() && existing) {
+      const box = document.getElementById('alertBox');
+      box.className = 'alert success show';
+      box.innerHTML = `Already logged in as <strong>${UMS.esc(existing.email)}</strong> (${UMS.esc(existing.role)}). ` +
+        `<a href="#" onclick="UMS.redirectByRole('${UMS.esc(existing.role)}');return false;"><strong>Go to Dashboard →</strong></a> ` +
+        `or <a href="#" onclick="UMS.clearSession();location.reload();return false;">Sign out</a>`;
+    }
+
+    let selectedRole = 'ADMIN';
+    function selectRoleTab(role) {
+      selectedRole = role;
+      document.querySelectorAll('.role-tab').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+      const hint = document.getElementById('roleHint');
+      if (role === 'ADMIN') {
+        hint.innerHTML = '<strong>Admin / Super Admin Portal</strong>Opens <code>admin.html</code> (Super Admin also gets Admins, Settings &amp; Audit Logs).<br />Default: <code>superadmin@university.edu</code> / <code>SuperAdmin@123</code>' +
+          '<div style="margin-top:8px"><button type="button" class="btn sm secondary" onclick="fillAdmin()">Fill Admin Credentials</button></div>';
+      } else if (role === 'FACULTY') {
+        hint.innerHTML = '<strong>Faculty Portal</strong>Opens <code>faculty.html</code> (Courses, Attendance, Marks, Assignments, Timetable).<br />New faculty? <a href="register.html"><strong>Register as Faculty →</strong></a>';
+      } else {
+        hint.innerHTML = '<strong>Student Portal</strong>Opens <code>student.html</code> (Enroll Courses, Attendance %, Results, PDF Report Card).<br />New student? <a href="register.html"><strong>Create Student Account →</strong></a>';
+      }
+    }
+
+    function fillAdmin() {
+      document.getElementById('email').value = 'superadmin@university.edu';
+      document.getElementById('password').value = 'SuperAdmin@123';
+    }
+
+    function showAlert(id, msg, ok = false) {
+      const el = document.getElementById(id);
+      el.className = 'alert show ' + (ok ? 'success' : 'error');
+      el.textContent = msg;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const res = await UMS.api('POST', '/api/auth/login', UMS.formObj(e.target), { noAuth: true });
+        const role = res.data.user.role;
+        const expectedMatches =
+          (selectedRole === 'ADMIN' && (role === 'ADMIN' || role === 'SUPER_ADMIN')) ||
+          (selectedRole === role);
+        UMS.saveSession(res.data);
+        if (!expectedMatches) {
+          showAlert('alertBox', `Signed in as ${role}. Opening your ${role} portal...`, true);
+          setTimeout(() => UMS.redirectByRole(role), 700);
+        } else {
+          UMS.redirectByRole(role);
+        }
+      } catch (err) {
+        showAlert('alertBox', err.message, false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+
+    function openForgotModal(e) {
+      e.preventDefault();
+      document.getElementById('forgotModal').classList.add('open');
+    }
+    function closeForgotModal() {
+      document.getElementById('forgotModal').classList.remove('open');
+    }
+
+    document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await UMS.api('POST', '/api/auth/forgot-password', UMS.formObj(e.target), { noAuth: true });
+        const token = res.data?.resetToken || '';
+        document.getElementById('resetTokenInput').value = token;
+        showAlert('forgotAlert', 'Reset token generated! Auto-filled below.', true);
+      } catch (err) {
+        showAlert('forgotAlert', err.message, false);
+      }
+    });
+
+    document.getElementById('resetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await UMS.api('POST', '/api/auth/reset-password', UMS.formObj(e.target), { noAuth: true });
+        showAlert('forgotAlert', 'Password reset successful! You can sign in now.', true);
+      } catch (err) {
+        showAlert('forgotAlert', err.message, false);
+      }
+    });
+  </script>
+</body>
+</html>

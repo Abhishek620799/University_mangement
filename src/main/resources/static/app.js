@@ -1,7 +1,14 @@
 const UMS = (() => {
-  const BASE = window.location.origin.startsWith('http')
-    ? window.location.origin
-    : 'http://localhost:8007';
+  const urlApi = new URLSearchParams(window.location.search).get('api');
+  if (urlApi) {
+    localStorage.setItem('ums_api_base', urlApi.replace(/\/+$/, ''));
+  }
+  const savedApi = (localStorage.getItem('ums_api_base') || '').replace(/\/+$/, '');
+  const isGitHubPages = window.location.hostname.endsWith('.github.io');
+  const BASE = savedApi
+    || (!isGitHubPages && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'http://localhost:8007');
 
   const getToken = () => localStorage.getItem('ums_token') || '';
   const getRefreshToken = () => localStorage.getItem('ums_refresh') || '';
